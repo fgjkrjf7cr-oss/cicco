@@ -3566,6 +3566,7 @@
             const candidate = findNearestReachableNucleus();
             if (candidate) {
               ship.lockedNucleus = candidate;
+              ship.orbitRadialVelocity = 0;
               const rawDist = Math.hypot(ship.x - candidate.x, ship.y - candidate.y);
               ship.orbitRadius = Math.max(MIN_ORBIT_RADIUS, Math.min(ORBIT_CAPTURE_RADIUS, rawDist));
               ship.orbitAngle = Math.atan2(ship.y - candidate.y, ship.x - candidate.x);
@@ -3639,6 +3640,21 @@
               return;
             }
           } else {
+            // Purple orbit attraction: constant inward radial acceleration while attached
+            // to a purple nucleus. It acts throughout the dashed capture zone and stops
+            // at the existing minimum safe orbit radius.
+            if (n.type === 'purple') {
+              const PURPLE_ORBIT_ACCELERATION = 1500; // px/s^2
+              ship.orbitRadialVelocity = (ship.orbitRadialVelocity || 0) + PURPLE_ORBIT_ACCELERATION * dt;
+              ship.orbitRadius = Math.max(
+                MIN_ORBIT_RADIUS,
+                ship.orbitRadius - ship.orbitRadialVelocity * dt
+              );
+              if (ship.orbitRadius <= MIN_ORBIT_RADIUS) ship.orbitRadialVelocity = 0;
+            } else {
+              ship.orbitRadialVelocity = 0;
+            }
+
             const angularVel = (n.dir * ship.speed) / ship.orbitRadius;
             ship.orbitAngle += angularVel * dt;
 
@@ -3655,33 +3671,8 @@
             }
           }
         } else {
-          // Purple nuclei steer the free-flight direction throughout the visible dashed zone.
-          // Attraction stays strong across the zone and fades only near the collision-safe radius.
-          let pullX = 0;
-          let pullY = 0;
-          const PURPLE_INFLUENCE_RADIUS = 190; // matches the visible purple dashed circle
-          const PURPLE_SAFE_RADIUS = CORE_RADIUS + SHIP_HIT_RADIUS + 24;
-          const PURPLE_FADE_WIDTH = 24; // short fade-out buffer next to the core
-          for (let i = 0; i < nuclei.length; i++) {
-            const n = nuclei[i];
-            if (n.exploded || n.type !== 'purple') continue;
-            const dx = n.x - ship.x;
-            const dy = n.y - ship.y;
-            const dist = Math.hypot(dx, dy);
-            if (dist >= PURPLE_INFLUENCE_RADIUS || dist <= PURPLE_SAFE_RADIUS) continue;
-            const fade = Math.max(0, Math.min(1, (dist - PURPLE_SAFE_RADIUS) / PURPLE_FADE_WIDTH));
-            const smoothFade = fade * fade * (3 - 2 * fade);
-            const strength = 1500 * smoothFade;
-            pullX += (dx / dist) * strength;
-            pullY += (dy / dist) * strength;
-          }
-          const pullMag = Math.hypot(pullX, pullY);
-          if (pullMag > 1500) { pullX = (pullX / pullMag) * 1500; pullY = (pullY / pullMag) * 1500; }
-          let nextVx = ship.vx + pullX * dt;
-          let nextVy = ship.vy + pullY * dt;
-          const nextMag = Math.hypot(nextVx, nextVy) || 1;
-          ship.vx = (nextVx / nextMag) * ship.speed;
-          ship.vy = (nextVy / nextMag) * ship.speed;
+          // Purple attraction is inactive during free flight; it only acts on a purple orbit.
+          ship.orbitRadialVelocity = 0;
           ship.x += ship.vx * dt;
           ship.y += ship.vy * dt;
           ship.angle = Math.atan2(ship.vy, ship.vx);
