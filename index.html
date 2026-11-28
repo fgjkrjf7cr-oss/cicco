@@ -755,6 +755,35 @@
       scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
     }
 
+    .workshop-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      padding: 10px 15px 0;
+    }
+
+    .workshop-tab {
+      min-width: 0;
+      padding: 9px 5px;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.035);
+      color: #8492ad;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .workshop-tab.active {
+      border-color: rgba(30, 200, 255, 0.55);
+      background: rgba(30, 200, 255, 0.11);
+      color: #dff8ff;
+      box-shadow: inset 0 0 12px rgba(30, 200, 255, 0.06);
+    }
+
     .ws-section-label {
       font-family: var(--font-mono);
       font-size: 10.5px;
@@ -1146,6 +1175,11 @@
             </div>
           </div>
 
+          <div class="workshop-tabs" id="workshop-tabs" role="tablist" aria-label="Workshop sections">
+            <button class="workshop-tab active" type="button" data-workshop-tab="colors" role="tab" aria-selected="true">COLORI</button>
+            <button class="workshop-tab" type="button" data-workshop-tab="figures" role="tab" aria-selected="false">FIGURE</button>
+            <button class="workshop-tab" type="button" data-workshop-tab="upgrades" role="tab" aria-selected="false">POTENZIAMENTI</button>
+          </div>
           <div class="workshop-body" id="workshop-content"></div>
 
           <div class="workshop-footer">
@@ -2471,6 +2505,7 @@
 
       const workshopOverlay = document.getElementById('workshop-overlay');
       const workshopContent = document.getElementById('workshop-content');
+      const workshopTabs = document.getElementById('workshop-tabs');
       const wsSparks = document.getElementById('ws-sparks');
       const closeWorkshopBtn = document.getElementById('close-workshop-btn');
 
@@ -2487,6 +2522,7 @@
       let gameState = 'READY';
       let workshopReturnState = 'GAMEOVER';
       let cpConfirmReturnState = 'READY';
+      let activeWorkshopTab = 'colors';
 
       let isHolding = false;
       let lastTime = 0;
@@ -3038,6 +3074,13 @@
         audioIconOff.style.display = save.muted ? 'block' : 'none';
       }
 
+      workshopTabs.addEventListener('click', (e) => {
+        const tab = e.target.closest('[data-workshop-tab]');
+        if (!tab) return;
+        activeWorkshopTab = tab.dataset.workshopTab;
+        renderWorkshop();
+      });
+
       function openWorkshop(fromState) {
         workshopReturnState = fromState;
         startScreen.classList.remove('visible');
@@ -3127,7 +3170,13 @@
       function renderWorkshop() {
         wsSparks.textContent = save.sparks;
         workshopContent.innerHTML = '';
+        workshopTabs.querySelectorAll('[data-workshop-tab]').forEach(tab => {
+          const active = tab.dataset.workshopTab === activeWorkshopTab;
+          tab.classList.toggle('active', active);
+          tab.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
 
+        if (activeWorkshopTab === 'upgrades') {
         const upgLabel = document.createElement('div');
         upgLabel.className = 'ws-section-label';
         upgLabel.textContent = `ABILITIES (${save.equippedAbilities.length}/${MAX_EQUIPPED_ABILITIES} ACTIVE)`;
@@ -3226,7 +3275,9 @@
           item.appendChild(actions);
           workshopContent.appendChild(item);
         });
+        }
 
+        if (activeWorkshopTab === 'colors') {
         const skinLabel = document.createElement('div');
         skinLabel.className = 'ws-section-label';
         skinLabel.style.marginTop = '6px';
@@ -3276,7 +3327,9 @@
         });
 
         workshopContent.appendChild(grid);
+        }
 
+        if (activeWorkshopTab === 'figures') {
         const shipsLabel = document.createElement('div');
         shipsLabel.className = 'ws-section-label';
         shipsLabel.style.marginTop = '6px';
@@ -3326,6 +3379,7 @@
         });
 
         workshopContent.appendChild(shipsGrid);
+        }
 
         const cpLabel = document.createElement('div');
         cpLabel.className = 'ws-section-label';
