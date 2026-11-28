@@ -3640,19 +3640,12 @@
               return;
             }
           } else {
-            // Purple orbit attraction: constant inward radial acceleration while attached
-            // to a purple nucleus. It acts throughout the dashed capture zone and stops
-            // at the existing minimum safe orbit radius.
+            // Purple orbit attraction: constant inward radial speed while attached.
+            // It acts throughout the dashed capture zone; the core remains lethal.
             if (n.type === 'purple') {
-              const PURPLE_ORBIT_ACCELERATION = 210; // px/s^2
-              const PURPLE_ORBIT_MAX_RADIAL_SPEED = 25; // px/s
-              ship.orbitRadialVelocity = Math.min(
-                PURPLE_ORBIT_MAX_RADIAL_SPEED,
-                (ship.orbitRadialVelocity || 0) + PURPLE_ORBIT_ACCELERATION * dt
-              );
-              // Attraction is capped at a terminal radial speed, not allowed to build indefinitely.
-              // The core remains lethal: no artificial safety radius is introduced.
-              ship.orbitRadius = Math.max(0, ship.orbitRadius - ship.orbitRadialVelocity * dt);
+              const PURPLE_ORBIT_RADIAL_SPEED = 30; // px/s, constant
+              ship.orbitRadialVelocity = PURPLE_ORBIT_RADIAL_SPEED;
+              ship.orbitRadius = Math.max(0, ship.orbitRadius - PURPLE_ORBIT_RADIAL_SPEED * dt);
             } else {
               ship.orbitRadialVelocity = 0;
             }
