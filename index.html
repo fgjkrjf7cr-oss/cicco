@@ -3645,9 +3645,13 @@
             // at the existing minimum safe orbit radius.
             if (n.type === 'purple') {
               const PURPLE_ORBIT_ACCELERATION = 210; // px/s^2
-              ship.orbitRadialVelocity = (ship.orbitRadialVelocity || 0) + PURPLE_ORBIT_ACCELERATION * dt;
-              // Do not impose an artificial safe orbit: crossing the core hit radius
-              // is handled by the game's existing collision/game-over logic below.
+              const PURPLE_ORBIT_MAX_RADIAL_SPEED = 25; // px/s
+              ship.orbitRadialVelocity = Math.min(
+                PURPLE_ORBIT_MAX_RADIAL_SPEED,
+                (ship.orbitRadialVelocity || 0) + PURPLE_ORBIT_ACCELERATION * dt
+              );
+              // Attraction is capped at a terminal radial speed, not allowed to build indefinitely.
+              // The core remains lethal: no artificial safety radius is introduced.
               ship.orbitRadius = Math.max(0, ship.orbitRadius - ship.orbitRadialVelocity * dt);
             } else {
               ship.orbitRadialVelocity = 0;
