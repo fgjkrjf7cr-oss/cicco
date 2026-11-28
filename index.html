@@ -3643,7 +3643,7 @@
             // Purple orbit attraction: constant inward radial speed while attached.
             // It acts throughout the dashed capture zone; the core remains lethal.
             if (n.type === 'purple') {
-              const PURPLE_ORBIT_RADIAL_SPEED = 30; // px/s, constant
+              const PURPLE_ORBIT_RADIAL_SPEED = 54; // px/s, constant
               ship.orbitRadialVelocity = PURPLE_ORBIT_RADIAL_SPEED;
               ship.orbitRadius = Math.max(0, ship.orbitRadius - PURPLE_ORBIT_RADIAL_SPEED * dt);
             } else {
