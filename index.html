@@ -3644,13 +3644,11 @@
             // to a purple nucleus. It acts throughout the dashed capture zone and stops
             // at the existing minimum safe orbit radius.
             if (n.type === 'purple') {
-              const PURPLE_ORBIT_ACCELERATION = 1500; // px/s^2
+              const PURPLE_ORBIT_ACCELERATION = 210; // px/s^2
               ship.orbitRadialVelocity = (ship.orbitRadialVelocity || 0) + PURPLE_ORBIT_ACCELERATION * dt;
-              ship.orbitRadius = Math.max(
-                MIN_ORBIT_RADIUS,
-                ship.orbitRadius - ship.orbitRadialVelocity * dt
-              );
-              if (ship.orbitRadius <= MIN_ORBIT_RADIUS) ship.orbitRadialVelocity = 0;
+              // Do not impose an artificial safe orbit: crossing the core hit radius
+              // is handled by the game's existing collision/game-over logic below.
+              ship.orbitRadius = Math.max(0, ship.orbitRadius - ship.orbitRadialVelocity * dt);
             } else {
               ship.orbitRadialVelocity = 0;
             }
