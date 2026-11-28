@@ -3671,12 +3671,12 @@
             if (dist >= PURPLE_INFLUENCE_RADIUS || dist <= PURPLE_SAFE_RADIUS) continue;
             const fade = Math.max(0, Math.min(1, (dist - PURPLE_SAFE_RADIUS) / PURPLE_FADE_WIDTH));
             const smoothFade = fade * fade * (3 - 2 * fade);
-            const strength = 340 * smoothFade;
+            const strength = 1500 * smoothFade;
             pullX += (dx / dist) * strength;
             pullY += (dy / dist) * strength;
           }
           const pullMag = Math.hypot(pullX, pullY);
-          if (pullMag > 340) { pullX = (pullX / pullMag) * 340; pullY = (pullY / pullMag) * 340; }
+          if (pullMag > 1500) { pullX = (pullX / pullMag) * 1500; pullY = (pullY / pullMag) * 1500; }
           let nextVx = ship.vx + pullX * dt;
           let nextVy = ship.vy + pullY * dt;
           const nextMag = Math.hypot(nextVx, nextVy) || 1;
