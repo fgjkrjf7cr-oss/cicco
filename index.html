@@ -3077,6 +3077,7 @@
         if (gameState !== 'READY') return;
         Sound.unlock();
         gameState = 'PLAYING';
+        resetWallNearMissTracking();
         startScreen.classList.remove('visible');
         const spd = computeTargetSpeed(distanceMeters);
         ship.speed = spd;
@@ -3090,6 +3091,7 @@
       function triggerGameOver(reasonText, explosionColor, extraBurstPos, deathSoundType) {
         if (gameState === 'GAMEOVER') return;
         gameState = 'GAMEOVER';
+        resetWallNearMissTracking();
         isHolding = false;
         ship.lockedNucleus = null;
         gameOverCooldown = 0.42;
@@ -3634,6 +3636,16 @@
       }
 
       let lastNearMissAt = -10;
+      // A wall near-miss is confirmed only after the ship has entered the danger
+      // band, then clearly moved away from the wall without a lethal collision.
+      let wallNearMissPendingSide = 0; // -1 = left wall, +1 = right wall
+      let wallNearMissMinClearance = Infinity;
+
+      function resetWallNearMissTracking() {
+        wallNearMissPendingSide = 0;
+        wallNearMissMinClearance = Infinity;
+      }
+
       function announceNearMiss() {
         try {
           if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
@@ -3769,8 +3781,6 @@
       }
 
       function update(dt) {
-        const nearMissFromX = ship.x;
-        const nearMissFromY = ship.y;
         if (gameOverCooldown > 0) gameOverCooldown = Math.max(0, gameOverCooldown - dt);
         if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 34);
         if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
@@ -3988,24 +3998,6 @@
           ship.angle = Math.atan2(ship.vy, ship.vx);
         }
 
-        // NEAR MISS: ONLY close passes by the left/right arena walls trigger this callout.
-        // Measure the swept horizontal path so fast movement cannot skip the warning zone.
-        if (gameState === 'PLAYING') {
-          const leftLimit = WALL_PAD + SHIP_HIT_RADIUS;
-          const rightLimit = W - WALL_PAD - SHIP_HIT_RADIUS;
-          const pathMinX = Math.min(nearMissFromX, ship.x);
-          const pathMaxX = Math.max(nearMissFromX, ship.x);
-          const leftClearance = pathMinX - leftLimit;
-          const rightClearance = rightLimit - pathMaxX;
-
-          // 32 logical pixels beyond the ship's collision boundary is the wall danger zone.
-          if (leftClearance > 0.5 && leftClearance < 32) {
-            triggerNearMiss(ship.x, ship.y);
-          } else if (rightClearance > 0.5 && rightClearance < 32) {
-            triggerNearMiss(ship.x, ship.y);
-          }
-        }
-
         ship.trail.push({ x: ship.x, y: ship.y });
         if (ship.trail.length > 36) {
           ship.trail.shift();
@@ -4103,6 +4095,7 @@
             ship.vy = nvy;
             ship.angle = Math.atan2(ship.vy, ship.vx);
 
+            resetWallNearMissTracking();
             invulnTimer = 0.55;
             screenShake = 10;
             Sound.playShield();
@@ -4154,6 +4147,41 @@
         if (ship.y + SHIP_HIT_RADIUS >= lavaSurfaceY) {
           triggerGameOver('ENGULFED BY LIQUID', '#ff243c', null, 'liquid');
           return;
+        }
+
+        // Confirm a wall NEAR MISS only after a real escape:
+        // enter the 32px danger band while moving toward a wall, then retreat
+        // by at least 8px. Death checks above run first, so fatal approaches
+        // never produce a NEAR MISS callout.
+        const leftWallLimit = WALL_PAD + SHIP_HIT_RADIUS;
+        const rightWallLimit = W - WALL_PAD - SHIP_HIT_RADIUS;
+        const leftWallClearance = ship.x - leftWallLimit;
+        const rightWallClearance = rightWallLimit - ship.x;
+
+        if (wallNearMissPendingSide === 0) {
+          if (ship.vx < -1 && leftWallClearance > 0 && leftWallClearance <= 32) {
+            wallNearMissPendingSide = -1;
+            wallNearMissMinClearance = leftWallClearance;
+          } else if (ship.vx > 1 && rightWallClearance > 0 && rightWallClearance <= 32) {
+            wallNearMissPendingSide = 1;
+            wallNearMissMinClearance = rightWallClearance;
+          }
+        } else if (wallNearMissPendingSide === -1) {
+          wallNearMissMinClearance = Math.min(wallNearMissMinClearance, leftWallClearance);
+          if (ship.vx > 1 && leftWallClearance >= wallNearMissMinClearance + 8) {
+            triggerNearMiss(ship.x, ship.y);
+            resetWallNearMissTracking();
+          } else if (leftWallClearance > 40) {
+            resetWallNearMissTracking();
+          }
+        } else if (wallNearMissPendingSide === 1) {
+          wallNearMissMinClearance = Math.min(wallNearMissMinClearance, rightWallClearance);
+          if (ship.vx < -1 && rightWallClearance >= wallNearMissMinClearance + 8) {
+            triggerNearMiss(ship.x, ship.y);
+            resetWallNearMissTracking();
+          } else if (rightWallClearance > 40) {
+            resetWallNearMissTracking();
+          }
         }
 
         // #12 Rising red liquid proximity rumble
