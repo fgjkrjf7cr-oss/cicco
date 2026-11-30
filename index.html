@@ -2691,6 +2691,9 @@
         speed: 230,
         trail: [],
         lockedNucleus: null,
+        // A nucleus can award a GRAZE only if the hook itself was a fresh graze.
+        // This prevents a normal hook from quietly awarding a delayed graze later in orbit.
+        orbitGrazeAllowed: false,
         orbitRadius: 72,
         orbitAngle: 0
       };
@@ -3026,6 +3029,7 @@
         ship.angle = -Math.PI / 2;
         ship.trail = [];
         ship.lockedNucleus = null;
+        ship.orbitGrazeAllowed = false;
         ship.orbitRadius = 72;
         ship.orbitAngle = 0;
 
@@ -3880,20 +3884,20 @@
               Sound.startOrbitHum(candidate.type === 'red');
 
               const earnedFreshGraze = !candidate.grazed && ship.orbitRadius <= grazeTriggerRadius;
+              ship.orbitGrazeAllowed = earnedFreshGraze;
               if (earnedFreshGraze) {
                 triggerGraze(candidate);
               } else {
-                // A hook without a GRAZE breaks the streak immediately.
-                if (grazeCombo !== 0) {
-                  grazeCombo = 0;
-                  comboTimer = 0;
-                  updateHUD();
-                }
+                // A normal hook is a missed GRAZE: break the streak immediately.
+                grazeCombo = 0;
+                comboTimer = 0;
+                updateHUD();
               }
             }
           }
         } else if (ship.lockedNucleus) {
           ship.lockedNucleus = null;
+          ship.orbitGrazeAllowed = false;
           Sound.stopOrbitHum();
           Sound.playLaunch();
           spawnBurst(ship.x, ship.y, resolveSkinStyle(getCurrentSkin(), performance.now() * 0.001, 1).color, 6);
@@ -3972,7 +3976,7 @@
             ship.vy = Math.sin(tanAngle) * ship.speed;
             ship.angle = tanAngle;
 
-            if (!n.grazed && ship.orbitRadius <= grazeTriggerRadius) {
+            if (ship.orbitGrazeAllowed && !n.grazed && ship.orbitRadius <= grazeTriggerRadius) {
               triggerGraze(n);
             }
           }
