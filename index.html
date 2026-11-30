@@ -991,6 +991,37 @@
       background: rgba(30, 200, 255, 0.10);
     }
 
+    .ship-card {
+      position: relative;
+      overflow: hidden;
+      min-height: 84px;
+      padding: 12px 10px;
+      background: radial-gradient(circle at 18% 50%, rgba(35, 114, 166, .20), transparent 46%), linear-gradient(145deg, rgba(24, 35, 59, 0.98), rgba(8, 13, 27, 0.99));
+      border-color: rgba(102, 160, 220, 0.25);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.055), 0 5px 16px rgba(0,0,0,.12);
+      transform: translateY(0);
+    }
+    .ship-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(115deg, transparent 20%, rgba(255,255,255,.035) 48%, transparent 70%);
+      opacity: .8;
+    }
+    .ship-card:active { transform: scale(.985); }
+    .ship-card.equipped {
+      border-color: rgba(30, 200, 255, 0.82);
+      background: radial-gradient(circle at 18% 50%, rgba(30, 200, 255, .26), transparent 50%), linear-gradient(145deg, rgba(19, 62, 86, 0.72), rgba(8, 18, 36, 0.99));
+      box-shadow: 0 0 20px rgba(30, 200, 255, 0.19), inset 0 0 18px rgba(30, 200, 255, 0.07);
+    }
+    .ship-card .ship-icon-svg { width: 43px; height: 43px; filter: drop-shadow(0 0 7px currentColor); }
+    .ship-card .skin-left { gap: 11px; }
+    .ship-card .skin-name { font-size: 10.5px; letter-spacing: .06em; }
+    .ship-card .ship-subtitle { color: #8299bd; font: 8px var(--font-mono); margin-top: 4px; letter-spacing: .055em; }
+    .ship-card .skin-tag { font-size: 9px; padding: 5px 6px; border-radius: 6px; background: rgba(255,255,255,.045); }
+    .ship-card.equipped .skin-tag { background: rgba(30,200,255,.12); }
+
     .skin-left {
       display: flex;
       align-items: center;
@@ -1290,11 +1321,14 @@
 
       // 5 cosmetic Ship Shapes (identical SHIP_HIT_RADIUS = 5.5, compatible with all 15 skins)
       const SHIPS = [
-        { id: 'dart',        name: 'Dart',        cost: 0 },
-        { id: 'interceptor', name: 'Interceptor', cost: 60 },
-        { id: 'diamond',     name: 'Diamond',     cost: 110 },
-        { id: 'valkyrie',    name: 'Valkyrie',    cost: 160 },
-        { id: 'nova',        name: 'Nova',        cost: 240 }
+        { id: 'dart',        name: 'Dart',        subtitle: 'THE CLASSIC', cost: 0 },
+        { id: 'interceptor', name: 'Interceptor', subtitle: 'STRIKE FIGHTER', cost: 60 },
+        { id: 'diamond',     name: 'Diamond',     subtitle: 'CRYSTAL EDGE', cost: 110 },
+        { id: 'valkyrie',    name: 'Valkyrie',    subtitle: 'HEAVY WING', cost: 160 },
+        { id: 'nova',        name: 'Nova',        subtitle: 'ENERGY CORE', cost: 240 },
+        { id: 'phantom',     name: 'Phantom',     subtitle: 'STEALTH RUNNER', cost: 300 },
+        { id: 'trident',     name: 'Trident',     subtitle: 'TRIPLE THRUSTER', cost: 380 },
+        { id: 'seraph',      name: 'Seraph',      subtitle: 'CELESTIAL WING', cost: 480 }
       ];
 
       // Pre-parsed RGB palettes for smooth zero-allocation metallic & strobe interpolation
@@ -1753,6 +1787,48 @@
          *    Rising pentatonic/harmonic scale indexed by combo - 1,
          *    three bell-like partials (fundamental sine 0.38, 2x octave sine +0.02s 0.22, 3x triangle +0.04s 0.14).
          */
+        playNearMiss() {
+          if (save.muted) return;
+          this.unlock();
+          if (!this.ctx || !this.masterGain) return;
+          try {
+            const ctx = this.ctx, now = ctx.currentTime, out = this.masterGain;
+            // Short, unsettling sci-fi danger sting: descending dissonant sweep + filtered noise snap.
+            const osc = ctx.createOscillator(), gain = ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(980, now);
+            osc.frequency.exponentialRampToValueAtTime(145, now + 0.34);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(0.23, now + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+            osc.connect(gain); gain.connect(out); osc.start(now); osc.stop(now + 0.44);
+            const sub = ctx.createOscillator(), sg = ctx.createGain();
+            sub.type = 'triangle'; sub.frequency.setValueAtTime(155, now + 0.025);
+            sub.frequency.exponentialRampToValueAtTime(72, now + 0.28);
+            sg.gain.setValueAtTime(0.0001, now); sg.gain.linearRampToValueAtTime(0.18, now + 0.02);
+            sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.31);
+            sub.connect(sg); sg.connect(out); sub.start(now + 0.02); sub.stop(now + 0.33);
+          } catch (e) {}
+        },
+
+        playEpicGraze() {
+          if (save.muted) return;
+          this.unlock();
+          if (!this.ctx || !this.masterGain) return;
+          try {
+            const ctx = this.ctx, now = ctx.currentTime, out = this.masterGain;
+            [523.25, 783.99, 1046.5].forEach((freq, i) => {
+              const osc = ctx.createOscillator(), gain = ctx.createGain();
+              osc.type = i === 2 ? 'triangle' : 'sine';
+              osc.frequency.setValueAtTime(freq, now + i * 0.035);
+              gain.gain.setValueAtTime(0.0001, now + i * 0.035);
+              gain.gain.linearRampToValueAtTime(0.16 - i * 0.025, now + i * 0.035 + 0.012);
+              gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.62);
+              osc.connect(gain); gain.connect(out); osc.start(now + i * 0.035); osc.stop(now + 0.65);
+            });
+          } catch (e) {}
+        },
+
         playGraze(combo) {
           if (save.muted) return;
           this.unlock();
@@ -2930,6 +3006,7 @@
         grazeCombo = 0;
         maxGrazeCombo = 0;
         comboTimer = 0;
+        lastNearMissAt = -10;
         runSparksEarned = 0;
         coreShieldsLeft = getActiveAbilityLevel('coreShield') > 0 ? 1 : 0;
         megaShieldsLeft = getActiveAbilityLevel('megaShield') > 0 ? 1 : 0;
@@ -3212,6 +3289,15 @@
         } else if (shipId === 'nova') {
           outerPts = '11.8,0 3.4,-3.4 0,-11.8 -3.4,-3.4 -11.8,0 -3.4,3.4 0,11.8 3.4,3.4';
           corePts = '6.2,0 1.9,-1.9 0,-6.2 -1.9,-1.9 -6.2,0 -1.9,1.9 0,6.2 1.9,1.9';
+        } else if (shipId === 'phantom') {
+          outerPts = '15,0 3,-3 -2,-10 -5,-9 -4,-3 -12,-7 -9,0 -12,7 -4,3 -5,9 -2,10 3,3';
+          corePts = '9,0 1,-2 -4,-1 -2,0 -4,1 1,2';
+        } else if (shipId === 'trident') {
+          outerPts = '15,0 2,-3 -5,-11 -3,-3 -12,-5 -7,0 -12,5 -3,3 -5,11 2,3';
+          corePts = '8,0 0,-2 -5,0 0,2';
+        } else if (shipId === 'seraph') {
+          outerPts = '14,0 4,-2 0,-11 -3,-5 -10,-9 -7,-1 -13,0 -7,1 -10,9 -3,5 0,11 4,2';
+          corePts = '8,0 1,-2 -4,0 1,2';
         } else {
           outerPts = '13.5,0 -7.5,-7.5 -3.5,0 -7.5,7.5';
           corePts = '8.5,0 -3.5,-3.2 -1.5,0 -3.5,3.2';
@@ -3440,11 +3526,11 @@
           const equipped = save.selectedShip === shipItem.id;
 
           const card = document.createElement('div');
-          card.className = 'skin-card' + (equipped ? ' equipped' : '');
+          card.className = 'skin-card ship-card' + (equipped ? ' equipped' : '');
           card.innerHTML = `
             <div class="skin-left">
               ${getShipSvgMarkup(shipItem.id, equippedSkinStyle)}
-              <div class="skin-name">${shipItem.name}</div>
+              <div><div class="skin-name">${shipItem.name}</div><div class="ship-subtitle">${shipItem.subtitle || 'SPACECRAFT'}</div></div>
             </div>
             <div class="skin-tag ${equipped ? 'active' : ''}">
               ${equipped ? 'ACTIVE' : (owned ? 'EQUIP' : '✦ ' + shipItem.cost)}
@@ -3543,6 +3629,39 @@
         } catch (e) {}
       }
 
+      let lastNearMissAt = -10;
+      function announceNearMiss() {
+        try {
+          if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
+          // Give the danger call priority over queued combo callouts.
+          window.speechSynthesis.cancel();
+          const line = new SpeechSynthesisUtterance('NEAR MISS!');
+          line.lang = 'en-US';
+          line.rate = 0.82;
+          line.pitch = 0.68;
+          line.volume = 1;
+          const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+          const englishVoice = voices.find(v => /^en(-|_)/i.test(v.lang || '') && /US|UK|English/i.test((v.lang || '') + ' ' + (v.name || '')));
+          if (englishVoice) line.voice = englishVoice;
+          window.speechSynthesis.resume();
+          window.speechSynthesis.speak(line);
+        } catch (e) {}
+      }
+
+      function triggerNearMiss(x, y) {
+        const now = performance.now() * 0.001;
+        if (now - lastNearMissAt < 2.25) return;
+        lastNearMissAt = now;
+        Sound.playNearMiss();
+        announceNearMiss();
+        screenShake = Math.max(screenShake, 5.4);
+        spawnBurst(x, y, '#ff4f91', 22);
+        spawnBurst(x, y, '#ffc4df', 8);
+        shockwaves.push({ x, y, r: 4, maxR: 86, alpha: 0.95, color: '#ff4f91' });
+        shockwaves.push({ x, y, r: 2, maxR: 48, alpha: 0.82, color: '#ffd0e5' });
+        floatingTexts.push({ x, y: y - 20, text: 'NEAR MISS!', sub: 'THAT WAS CLOSE', alpha: 1, vy: -42, kind: 'nearMiss' });
+      }
+
       function triggerGraze(nuc) {
         nuc.grazed = true;
         nuc.grazeFlash = 1.0;
@@ -3565,8 +3684,12 @@
         persistSave();
 
         Sound.playGraze(grazeCombo);
+        if (grazeCombo === 5 || grazeCombo === 10) {
+          Sound.playEpicGraze();
+          screenShake = Math.max(screenShake, grazeCombo === 10 ? 10 : 5.5);
+        }
         announceGraze(grazeCombo);
-        spawnBurst(ship.x, ship.y, '#ffe06e', grazeCombo >= 5 ? 22 : 14);
+        spawnBurst(ship.x, ship.y, '#ffe06e', grazeCombo >= 10 ? 58 : (grazeCombo >= 5 ? 30 : 14));
         const outerR = getOuterGrazeRadius();
         shockwaves.push({
           x: nuc.x,
@@ -3580,10 +3703,12 @@
         if (grazeCombo === 10) {
           // One-time spectacular reward beat at the tenth consecutive GRAZE.
           screenShake = Math.max(screenShake, 9);
-          spawnBurst(ship.x, ship.y, '#ffe16b', 52);
-          spawnBurst(ship.x, ship.y, '#ffffff', 28);
-          shockwaves.push({ x: ship.x, y: ship.y, r: 10, maxR: 118, alpha: 1, color: '#ffe16b' });
-          shockwaves.push({ x: ship.x, y: ship.y, r: 6, maxR: 78, alpha: 0.9, color: '#ffffff' });
+          spawnBurst(ship.x, ship.y, '#ffe16b', 82);
+          spawnBurst(ship.x, ship.y, '#ffffff', 42);
+          spawnBurst(ship.x, ship.y, '#ff78d1', 26);
+          shockwaves.push({ x: ship.x, y: ship.y, r: 10, maxR: 158, alpha: 1, color: '#ffe16b' });
+          shockwaves.push({ x: ship.x, y: ship.y, r: 6, maxR: 112, alpha: 0.94, color: '#ffffff' });
+          shockwaves.push({ x: ship.x, y: ship.y, r: 3, maxR: 72, alpha: 0.82, color: '#ff78d1' });
         }
 
         floatingTexts.push({
@@ -3640,6 +3765,8 @@
       }
 
       function update(dt) {
+        const nearMissFromX = ship.x;
+        const nearMissFromY = ship.y;
         if (gameOverCooldown > 0) gameOverCooldown = Math.max(0, gameOverCooldown - dt);
         if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 34);
         if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
@@ -3760,8 +3887,16 @@
               Sound.playHook(candidate.type === 'red');
               Sound.startOrbitHum(candidate.type === 'red');
 
-              if (!candidate.grazed && ship.orbitRadius <= grazeTriggerRadius) {
+              const earnedFreshGraze = !candidate.grazed && ship.orbitRadius <= grazeTriggerRadius;
+              if (earnedFreshGraze) {
                 triggerGraze(candidate);
+              } else {
+                // Consecutive means consecutive: hooking any nucleus without a new GRAZE resets the streak now.
+                if (grazeCombo !== 0) {
+                  grazeCombo = 0;
+                  comboTimer = 0;
+                  updateHUD();
+                }
               }
             }
           }
@@ -3855,6 +3990,40 @@
           ship.x += ship.vx * dt;
           ship.y += ship.vy * dt;
           ship.angle = Math.atan2(ship.vy, ship.vx);
+        }
+
+        // NEAR MISS: swept-path detection catches close passes between frames, including risky orbital manoeuvres.
+        if (gameState === 'PLAYING') {
+          let dangerClearance = Infinity;
+          let dangerX = ship.x, dangerY = ship.y;
+          const sx = nearMissFromX, sy = nearMissFromY;
+          const ex = ship.x, ey = ship.y;
+          const segX = ex - sx, segY = ey - sy;
+          const segLenSq = segX * segX + segY * segY;
+          for (let i = 0; i < nuclei.length; i++) {
+            const n = nuclei[i];
+            if (n.exploded) continue;
+            const px = n.x - sx, py = n.y - sy;
+            const t = segLenSq > 0 ? Math.max(0, Math.min(1, (px * segX + py * segY) / segLenSq)) : 1;
+            const closestX = sx + segX * t, closestY = sy + segY * t;
+            const d = Math.hypot(n.x - closestX, n.y - closestY);
+            const clearance = d - (CORE_RADIUS + SHIP_HIT_RADIUS);
+            if (clearance > 0.5 && clearance < 34 && clearance < dangerClearance) {
+              dangerClearance = clearance;
+              dangerX = closestX;
+              dangerY = closestY;
+            }
+          }
+          // Check both ends of the frame against the rising lava surface.
+          const lavaGapStart = getLavaSurfaceY(sx) - sy;
+          const lavaGapEnd = getLavaSurfaceY(ex) - ey;
+          const lavaGap = Math.min(lavaGapStart, lavaGapEnd);
+          if (lavaGap > 0.5 && lavaGap < 46 && lavaGap < dangerClearance) {
+            dangerClearance = lavaGap;
+            dangerX = ex;
+            dangerY = ey;
+          }
+          if (dangerClearance < Infinity) triggerNearMiss(dangerX, dangerY);
         }
 
         ship.trail.push({ x: ship.x, y: ship.y });
@@ -4439,6 +4608,12 @@
           c.lineTo(-3.4, 3.4);
           c.lineTo(0, 11.8);
           c.lineTo(3.4, 3.4);
+        } else if (shipId === 'phantom') {
+          c.moveTo(15, 0); c.lineTo(3, -3); c.lineTo(-2, -10); c.lineTo(-5, -9); c.lineTo(-4, -3); c.lineTo(-12, -7); c.lineTo(-9, 0); c.lineTo(-12, 7); c.lineTo(-4, 3); c.lineTo(-5, 9); c.lineTo(-2, 10); c.lineTo(3, 3);
+        } else if (shipId === 'trident') {
+          c.moveTo(15, 0); c.lineTo(2, -3); c.lineTo(-5, -11); c.lineTo(-3, -3); c.lineTo(-12, -5); c.lineTo(-7, 0); c.lineTo(-12, 5); c.lineTo(-3, 3); c.lineTo(-5, 11); c.lineTo(2, 3);
+        } else if (shipId === 'seraph') {
+          c.moveTo(14, 0); c.lineTo(4, -2); c.lineTo(0, -11); c.lineTo(-3, -5); c.lineTo(-10, -9); c.lineTo(-7, -1); c.lineTo(-13, 0); c.lineTo(-7, 1); c.lineTo(-10, 9); c.lineTo(-3, 5); c.lineTo(0, 11); c.lineTo(4, 2);
         } else {
           c.moveTo(13.5, 0);
           c.lineTo(-7.5, -7.5);
@@ -4479,6 +4654,12 @@
           c.lineTo(-1.9, 1.9);
           c.lineTo(0, 6.2);
           c.lineTo(1.9, 1.9);
+        } else if (shipId === 'phantom') {
+          c.moveTo(9, 0); c.lineTo(1, -2); c.lineTo(-4, -1); c.lineTo(-2, 0); c.lineTo(-4, 1); c.lineTo(1, 2);
+        } else if (shipId === 'trident') {
+          c.moveTo(8, 0); c.lineTo(0, -2); c.lineTo(-5, 0); c.lineTo(0, 2);
+        } else if (shipId === 'seraph') {
+          c.moveTo(8, 0); c.lineTo(1, -2); c.lineTo(-4, 0); c.lineTo(1, 2);
         } else {
           c.moveTo(8.5, 0);
           c.lineTo(-3.5, -3.2);
@@ -4772,14 +4953,15 @@
           ctx.save();
           ctx.globalAlpha = Math.max(0, ft.alpha);
           ctx.textAlign = 'center';
-          ctx.font = '800 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-          ctx.fillStyle = '#ffe082';
-          ctx.shadowColor = 'rgba(229, 185, 92, 0.85)';
-          ctx.shadowBlur = 8;
+          const isNearMissText = ft.kind === 'nearMiss';
+          ctx.font = isNearMissText ? '900 17px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' : '800 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+          ctx.fillStyle = isNearMissText ? '#ff78ad' : '#ffe082';
+          ctx.shadowColor = isNearMissText ? 'rgba(255, 63, 139, 0.98)' : 'rgba(229, 185, 92, 0.85)';
+          ctx.shadowBlur = isNearMissText ? 18 : 8;
           ctx.fillText(ft.text, ft.x, ft.y - cameraY);
           if (ft.sub) {
-            ctx.font = '700 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-            ctx.fillStyle = '#ffffff';
+            ctx.font = isNearMissText ? '800 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' : '700 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+            ctx.fillStyle = isNearMissText ? '#ffd4e4' : '#ffffff';
             ctx.fillText(ft.sub, ft.x, ft.y - cameraY + 15);
           }
           ctx.restore();
